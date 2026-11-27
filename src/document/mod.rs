@@ -1047,6 +1047,11 @@ impl Document {
             })
             .collect()
     }
+
+    #[cfg(test)]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.text.len() == 0
+    }
 }
 
 fn spawn_highlights_thread() -> (Sender<HighlightRequest>, Receiver<HighlightCache>) {

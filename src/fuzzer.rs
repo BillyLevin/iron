@@ -124,6 +124,28 @@ impl Fuzzer {
         self.harness.resize(dimensions);
     }
 
+    #[rule]
+    fn clear_document(&mut self, test_case: TestCase) {
+        test_case.assume(!self.harness.is_closed());
+
+        let keys = [
+            KeyCode::Esc,
+            KeyCode::Esc,
+            KeyCode::Char('g'),
+            KeyCode::Char('g'),
+            KeyCode::Char('v'),
+            KeyCode::Char('G'),
+            KeyCode::Char('V'),
+            KeyCode::Char('d'),
+        ];
+
+        for key in keys {
+            self.harness.send_key(key);
+        }
+
+        assert!(self.harness.editor().document().is_empty());
+    }
+
     #[invariant(always_run)]
     fn cursor_always_on_screen(&self, test_case: TestCase) {
         let screen = self.harness.screen();
