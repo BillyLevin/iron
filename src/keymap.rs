@@ -66,6 +66,7 @@ static NORMAL: KeyMap = keymap! {
     'b' => Movement(MovePrevWordStart),
     'i' => Behavior(SwitchToInsertMode),
     'v' => Behavior(SwitchToVisualMode),
+    'V' => Behavior(SelectLine),
     '$' => Movement(MoveLineEnd),
     '0' => Movement(MoveLineStart),
     '^' => Movement(MoveLineFirstNonBlank),
@@ -151,6 +152,7 @@ static VISUAL: KeyMap = keymap! {
     'i' => {
         'w' => Movement(SelectCurrentWord),
     },
+    'V' => Movement(ExtendToFullLines),
     ':' => Behavior(OpenCommandList),
     'z' => {
         'z' => Behavior(VerticallyCenter),
@@ -297,6 +299,8 @@ pub(crate) enum BehaviorAction {
     AppendText,
     OpenDiagnosticList,
     VerticallyCenter,
+    /// Switches to visual mode with the current line selected.
+    SelectLine,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -344,7 +348,7 @@ impl DocumentAction {
                 | EditAction::DeleteUp
                 | EditAction::InsertTab,
             )
-            | Self::Behavior(BehaviorAction::AppendText) => true,
+            | Self::Behavior(BehaviorAction::AppendText | BehaviorAction::SelectLine) => true,
 
             Self::Behavior(
                 BehaviorAction::SwitchToInsertMode
@@ -375,6 +379,7 @@ impl DocumentAction {
             Self::Behavior(BehaviorAction::SwitchToInsertMode) => "Switch to insert mode",
             Self::Behavior(BehaviorAction::SwitchToNormalMode) => "Switch to normal mode",
             Self::Behavior(BehaviorAction::SwitchToVisualMode) => "Switch to visual mode",
+            Self::Behavior(BehaviorAction::SelectLine) => "Select line",
             Self::Edit(EditAction::InsertChar(_)) => "Insert character",
             Self::Edit(EditAction::DeleteGrapheme) => "Delete character",
             Self::Edit(EditAction::InsertNewline) => "Insert newline",
@@ -420,6 +425,7 @@ impl DocumentAction {
             Self::Behavior(BehaviorAction::VerticallyCenter) => "Center cursor vertically",
             Self::Behavior(BehaviorAction::OpenFilePicker) => "Open file picker",
             Self::Movement(MovementAction::GoToPairMatch) => "Go to pair match",
+            Self::Movement(MovementAction::ExtendToFullLines) => "Extend selection to full lines",
             Self::Behavior(BehaviorAction::OpenDiagnosticList) => "Open line diagnostics",
         }
     }

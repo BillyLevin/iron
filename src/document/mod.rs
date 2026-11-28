@@ -417,6 +417,10 @@ impl Document {
             DocumentAction::Behavior(BehaviorAction::VerticallyCenter) => {
                 self.center_cursor_vertically();
             }
+            DocumentAction::Behavior(BehaviorAction::SelectLine) => {
+                self.visual_mode();
+                self.handle_movement_action(MovementAction::ExtendToFullLines, None);
+            }
         }
 
         if action.should_reset_desired_column() {
@@ -4381,6 +4385,80 @@ mod tests {
             expected_text: "hello {\nworld } test",
             expected_cursor: 14,
             expected_text_position: (6, 1),
+        }
+        .run();
+    }
+
+    #[test]
+    fn extend_to_full_lines_delete() {
+        TestCase {
+            initial_text: "Hello there\nAnother line!\nAgain a line :)",
+            initial_cursor: 15,
+            expected_initial_text_position: (3, 1),
+
+            keys: vec![key_event!('v'), key_event!('V'), key_event!('d')],
+
+            expected_text: "Hello there\nAgain a line :)",
+            expected_cursor: 12,
+            expected_text_position: (0, 1),
+        }
+        .run();
+    }
+
+    #[test]
+    fn extend_to_full_lines_reversed() {
+        TestCase {
+            initial_text: "Hello there\nAnother line!\nAgain a line :)",
+            initial_cursor: 15,
+            expected_initial_text_position: (3, 1),
+
+            keys: vec![
+                key_event!('v'),
+                key_event!('k'),
+                key_event!('V'),
+                key_event!('d'),
+            ],
+
+            expected_text: "Again a line :)",
+            expected_cursor: 0,
+            expected_text_position: (0, 0),
+        }
+        .run();
+    }
+
+    #[test]
+    fn extend_to_full_lines_whole_document() {
+        TestCase {
+            initial_text: "Hello there\nAnother line!\n",
+            initial_cursor: 0,
+            expected_initial_text_position: (0, 0),
+
+            keys: vec![
+                key_event!('v'),
+                key_event!('G'),
+                key_event!('V'),
+                key_event!('d'),
+            ],
+
+            expected_text: "",
+            expected_cursor: 0,
+            expected_text_position: (0, 0),
+        }
+        .run();
+    }
+
+    #[test]
+    fn select_current_line() {
+        TestCase {
+            initial_text: "Hello there\nAnother line!\nAgain a line :)",
+            initial_cursor: 15,
+            expected_initial_text_position: (3, 1),
+
+            keys: vec![key_event!('V'), key_event!('d')],
+
+            expected_text: "Hello there\nAgain a line :)",
+            expected_cursor: 12,
+            expected_text_position: (0, 1),
         }
         .run();
     }

@@ -1,4 +1,5 @@
 use std::{
+    cmp,
     num,
     ops::{
         self,
@@ -100,6 +101,10 @@ pub(crate) trait RopeSliceExt<'rope> {
         line_index: LineIndex,
         text_width: NonZeroColumns,
     ) -> impl Iterator<Item = RowStart>;
+
+    /// Gets the byte index of the last non-linebreak grapheme on the given
+    /// `line_index`.
+    fn last_non_linebreak_grapheme(&self, line_index: LineIndex) -> ByteIndex;
 }
 
 impl<'rope> RopeSliceExt<'rope> for RopeSlice<'rope> {
@@ -279,6 +284,13 @@ impl<'rope> RopeSliceExt<'rope> for RopeSlice<'rope> {
         .starting_at(RowStart::from_line(*self, line_index))
         .filter(|grapheme| grapheme.position().left() == Columns::new(0))
         .map(|grapheme| RowStart::new_unchecked(grapheme.byte_index()))
+    }
+
+    fn last_non_linebreak_grapheme(&self, line_index: LineIndex) -> ByteIndex {
+        cmp::max(
+            self.line_start_byte(line_index),
+            self.previous_grapheme_position(self.line_break(line_index).position),
+        )
     }
 }
 

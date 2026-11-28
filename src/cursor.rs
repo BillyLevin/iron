@@ -254,12 +254,8 @@ pub(crate) fn move_cursor_prev_word_start(
 /// line.
 pub(crate) fn move_cursor_line_end(text: RopeSlice<'_>, selection: Selection) -> Selection {
     let line_index = text.line_idx_containing_byte(selection.cursor);
-    let cursor = cmp::max(
-        text.line_start_byte(line_index),
-        text.previous_grapheme_position(text.line_break(line_index).position),
-    );
 
-    selection.with_cursor(cursor)
+    selection.with_cursor(text.last_non_linebreak_grapheme(line_index))
 }
 
 pub(crate) fn move_cursor_line_start(text: RopeSlice<'_>, selection: Selection) -> Selection {
@@ -408,6 +404,28 @@ pub(crate) fn move_cursor_word_end(
 
 pub(crate) const fn reverse_selection(selection: Selection) -> Selection {
     selection.reversed()
+}
+
+pub(crate) fn extend_to_full_lines(text: RopeSlice<'_>, selection: Selection) -> Selection {
+    let start = text.line_start_byte(
+        text.line_idx_containing_byte(cmp::min(selection.cursor, selection.anchor)),
+    );
+
+    let end_line_index =
+        text.line_idx_containing_byte(cmp::max(selection.cursor, selection.anchor));
+    let end_line_break = text.line_break(end_line_index);
+
+    let end = if end_line_break.has_linebreak {
+        end_line_break.position
+    } else {
+        text.last_non_linebreak_grapheme(end_line_index)
+    };
+
+    if selection.cursor < selection.anchor {
+        Selection::default().with_anchor(end).with_cursor(start)
+    } else {
+        Selection::default().with_anchor(start).with_cursor(end)
+    }
 }
 
 pub(crate) fn select_current_word(text: RopeSlice<'_>, selection: Selection) -> Selection {
@@ -648,6 +666,7 @@ pub(crate) enum MovementAction {
     SelectCurrentWord,
     ReverseSelection,
     GoToPairMatch,
+    ExtendToFullLines,
 }
 
 impl MovementAction {
@@ -672,7 +691,8 @@ impl MovementAction {
             | Self::MoveWordEnd
             | Self::ReverseSelection
             | Self::SelectCurrentWord
-            | Self::GoToPairMatch => true,
+            | Self::GoToPairMatch
+            | Self::ExtendToFullLines => true,
             Self::MoveDown | Self::MoveUp => false,
         }
     }
@@ -731,6 +751,7 @@ pub(crate) fn apply_movement(
         MovementAction::ReverseSelection => reverse_selection(selection),
         MovementAction::SelectCurrentWord => select_current_word(text, selection),
         MovementAction::GoToPairMatch => go_to_pair_match(text, selection),
+        MovementAction::ExtendToFullLines => extend_to_full_lines(text, selection),
     };
 
     cursor_state.set_selection(updated_selection);
