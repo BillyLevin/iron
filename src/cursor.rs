@@ -430,7 +430,9 @@ pub(crate) fn extend_to_full_lines(text: RopeSlice<'_>, selection: Selection) ->
 
 pub(crate) fn select_current_word(text: RopeSlice<'_>, selection: Selection) -> Selection {
     let cursor_value = selection.cursor.value();
-    let current_ch = text.char(cursor_value);
+    let Ok(current_ch) = text.get_char(cursor_value) else {
+        return selection;
+    };
 
     let reversed_chars = text.slice(..cursor_value).chars_at(cursor_value).reversed();
 

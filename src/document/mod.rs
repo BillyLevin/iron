@@ -4246,6 +4246,27 @@ mod tests {
     }
 
     #[test]
+    fn select_current_word_empty() {
+        TestCase {
+            initial_text: "",
+            initial_cursor: 0,
+            expected_initial_text_position: (0, 0),
+
+            keys: vec![
+                key_event!('v'),
+                key_event!('i'),
+                key_event!('w'),
+                key_event!('d'),
+            ],
+
+            expected_text: "",
+            expected_cursor: 0,
+            expected_text_position: (0, 0),
+        }
+        .run();
+    }
+
+    #[test]
     fn delete_down() {
         TestCase {
             initial_text: "Hello there\nAnother line\n     And another",
