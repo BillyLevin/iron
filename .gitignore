@@ -9,6 +9,7 @@
 !clippy.toml
 !rustfmt.toml
 !rust-toolchain.toml
+!hegel.toml
 
 !src/
 !src/*.rs

@@ -1,0 +1,6 @@
+# with-env { HEGEL_DEFAULT_PROFILE: fuzz } { cargo nextest run fuzz_editor }
+[profiles.fuzz]
+test_cases = 50_000
+seed = "none"
+report_multiple_failures = true
+show_statistics = true
