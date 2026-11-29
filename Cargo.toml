@@ -3,6 +3,9 @@ name = "iron"
 version = "0.1.0"
 edition = "2024"
 
+[profile.test]
+opt-level = 1
+
 [features]
 profile = ["dep:puffin_http"]
 
