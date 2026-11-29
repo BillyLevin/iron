@@ -71,7 +71,9 @@ impl Buffer {
     }
 
     pub(crate) fn clear(&mut self) {
-        self.cells.fill_with(Cell::default);
+        for cell in &mut self.cells {
+            cell.reset();
+        }
     }
 
     /// Clears all contents and sets the [`Style`] of all cells within the given
@@ -297,7 +299,24 @@ impl Cell {
     }
 
     pub(crate) fn reset(&mut self) -> &mut Self {
-        *self = Self::default();
+        let Self {
+            ref mut content,
+            ref mut width,
+            ref mut foreground,
+            ref mut background,
+            ref mut underline_color,
+            ref mut attributes,
+        } = *self;
+
+        content.clear();
+        content.push(' ');
+
+        *width = NonZeroColumns::new(Columns::new(1)).expect("1 is more than 0");
+        *foreground = Color::Reset;
+        *background = Color::Reset;
+        *underline_color = Color::Reset;
+        *attributes = StyleAttributes::empty();
+
         self
     }
 }
