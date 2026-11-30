@@ -168,11 +168,42 @@ impl<'rope> RopeSliceExt<'rope> for RopeSlice<'rope> {
     }
 
     fn next_grapheme_position(&self, from: ByteIndex) -> ByteIndex {
-        from + self
-            .slice(from.value()..)
-            .graphemes()
-            .next()
-            .map_or(0, str::len)
+        let (mut chunk, mut chunk_start_index) = self.chunk(from.value());
+
+        let mut grapheme_cursor = GraphemeCursor::new(from.value(), self.len(), true);
+
+        loop {
+            match grapheme_cursor.next_boundary(chunk, chunk_start_index) {
+                Ok(None) => break ByteIndex::new(self.len()),
+                Ok(Some(index)) => break ByteIndex::new(index),
+
+                Err(GraphemeIncomplete::NextChunk) => {
+                    chunk_start_index += chunk.len();
+                    (chunk, _) = self.chunk(chunk_start_index);
+                }
+
+                Err(GraphemeIncomplete::PreContext(offset)) => {
+                    assert!(
+                        offset > 0,
+                        "there should be a chunk that ends at `offset`, and therefore it must be \
+                         non-zero"
+                    );
+
+                    let (context_chunk, context_chunk_start) = self.chunk(offset - 1);
+                    grapheme_cursor.provide_context(context_chunk, context_chunk_start);
+                }
+
+                Err(GraphemeIncomplete::PrevChunk | GraphemeIncomplete::InvalidOffset) => {
+                    unreachable!()
+                }
+            }
+        }
+
+        // from + self
+        //     .slice(from.value()..)
+        //     .graphemes()
+        //     .next()
+        //     .map_or(0, str::len)
     }
 
     fn graphemes(&self) -> impl Iterator<Item = &'rope str> + use<'rope> {

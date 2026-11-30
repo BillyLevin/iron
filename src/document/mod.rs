@@ -4474,6 +4474,53 @@ mod tests {
     }
 
     #[test]
+    fn extend_to_full_lines_whole_document_grapheme_across_chunks() {
+        const GRAPHEME_START: &str = "\u{800}";
+        const SKIN_TONE_MODIFIER: &str = "\u{1F3FB}";
+
+        // the fuzzer uncovered an issue when a grapheme is split across chunks.
+        // in order to make the test a bit more robust, we explicitly look for
+        // text that splits the graphemes across chunks, rather than hardcoding
+        // the example given by the fuzzer, which could change if ropey changes
+        // its chunk sizes, etc.
+        let initial_text = (0..=16 * 1024)
+            .map(|padding| {
+                format!(
+                    "{}{GRAPHEME_START}{SKIN_TONE_MODIFIER}",
+                    "x".repeat(padding)
+                )
+            })
+            .find(|text| {
+                let rope = Rope::from_reader(text.as_bytes()).unwrap();
+                let modifier_start = text.len() - SKIN_TONE_MODIFIER.len();
+                let (_chunk, chunk_start) = rope.chunk(modifier_start);
+
+                chunk_start == modifier_start
+            })
+            .expect("should find grapheme that's split across chunks");
+
+        TestCase {
+            initial_text: &initial_text,
+            initial_cursor: 0,
+            expected_initial_text_position: (0, 0),
+
+            keys: vec![
+                key_event!('g'),
+                key_event!('g'),
+                key_event!('v'),
+                key_event!('G'),
+                key_event!('V'),
+                key_event!('d'),
+            ],
+
+            expected_text: "",
+            expected_cursor: 0,
+            expected_text_position: (0, 0),
+        }
+        .run();
+    }
+
+    #[test]
     fn select_current_line() {
         TestCase {
             initial_text: "Hello there\nAnother line!\nAgain a line :)",
