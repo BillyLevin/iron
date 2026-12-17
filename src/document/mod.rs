@@ -471,6 +471,11 @@ impl Document {
             Some(Mode::Visual) => self.visual_mode(),
             None => {}
         }
+
+        // we don't do this when the user is maybe still typing
+        if self.mode() != Mode::Insert {
+            self.snap_cursor_to_grapheme_boundary();
+        }
     }
 
     fn handle_movement_action(&mut self, action: MovementAction, count: Option<NonZeroUsize>) {
@@ -571,7 +576,9 @@ impl Document {
         self.key_sequence.set_mode(Mode::Insert);
     }
 
-    const fn normal_mode(&mut self) {
+    fn normal_mode(&mut self) {
+        self.snap_cursor_to_grapheme_boundary();
+
         self.key_sequence.set_mode(Mode::Normal);
     }
 
@@ -1046,6 +1053,14 @@ impl Document {
                 )
             })
             .collect()
+    }
+
+    fn snap_cursor_to_grapheme_boundary(&mut self) {
+        let text = self.text.slice(..);
+
+        if !text.is_grapheme_boundary(self.cursor()) {
+            self.set_cursor(text.previous_grapheme_position(self.cursor()));
+        }
     }
 
     #[cfg(test)]

@@ -105,6 +105,8 @@ pub(crate) trait RopeSliceExt<'rope> {
     /// Gets the byte index of the last non-linebreak grapheme on the given
     /// `line_index`.
     fn last_non_linebreak_grapheme(&self, line_index: LineIndex) -> ByteIndex;
+
+    fn is_grapheme_boundary(&self, index: ByteIndex) -> bool;
 }
 
 impl<'rope> RopeSliceExt<'rope> for RopeSlice<'rope> {
@@ -322,6 +324,43 @@ impl<'rope> RopeSliceExt<'rope> for RopeSlice<'rope> {
             self.line_start_byte(line_index),
             self.previous_grapheme_position(self.line_break(line_index).position),
         )
+    }
+
+    fn is_grapheme_boundary(&self, index: ByteIndex) -> bool {
+        let index = index.value();
+
+        if index > self.len() {
+            return false;
+        }
+
+        if !self.is_char_boundary(index) {
+            return false;
+        }
+
+        let (chunk, chunk_start) = self.chunk(index);
+        let mut grapheme_cursor = GraphemeCursor::new(index, self.len(), true);
+
+        loop {
+            match grapheme_cursor.is_boundary(chunk, chunk_start) {
+                Ok(result) => break result,
+                Err(GraphemeIncomplete::PreContext(offset)) => {
+                    assert!(
+                        offset > 0,
+                        "there should be a chunk that ends at `offset`, and therefore it must be \
+                         non-zero"
+                    );
+
+                    let (context_chunk, context_chunk_start) = self.chunk(offset - 1);
+                    grapheme_cursor.provide_context(context_chunk, context_chunk_start);
+                }
+
+                Err(
+                    GraphemeIncomplete::InvalidOffset
+                    | GraphemeIncomplete::NextChunk
+                    | GraphemeIncomplete::PrevChunk,
+                ) => unreachable!(),
+            }
+        }
     }
 }
 

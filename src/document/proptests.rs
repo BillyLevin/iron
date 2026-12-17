@@ -41,6 +41,13 @@ impl From<char> for Boundary {
     }
 }
 
+/// Cursor is always at the start of a grapheme boundary.
+fn cursor_after_edit_model(text: &str, cursor: usize) -> usize {
+    text.grapheme_indices(true)
+        .rfind(|&(index, _)| index <= cursor)
+        .map_or_default(|(index, _)| index)
+}
+
 fn delete_word_model(text: &str, cursor: usize) -> (String, usize) {
     let mut chars = text
         .get(cursor..)
@@ -66,13 +73,7 @@ fn delete_word_model(text: &str, cursor: usize) -> (String, usize) {
     let mut result = text.to_owned();
     result.replace_range(cursor..delete_end, "");
 
-    let cursor = cmp::min(
-        cursor,
-        result
-            .grapheme_indices(true)
-            .next_back()
-            .map_or_default(|(index, _)| index),
-    );
+    let cursor = cursor_after_edit_model(&result, cursor);
 
     (result, cursor)
 }
@@ -115,13 +116,7 @@ fn insert_text_model(text: &str, to_insert: &str, cursor: usize) -> (String, usi
 
     result.insert_str(cursor, to_insert);
 
-    let cursor = cmp::min(
-        cursor + to_insert.len(),
-        result
-            .grapheme_indices(true)
-            .next_back()
-            .map_or_default(|(index, _)| index),
-    );
+    let cursor = cursor_after_edit_model(&result, cursor + to_insert.len());
 
     (result, cursor)
 }
@@ -238,6 +233,7 @@ fn delete_word_model_works() {
         [("abc def".to_owned(), 4), ("abc ".to_owned(), 3)],
         [("hello".to_owned(), 3), ("hel".to_owned(), 2)],
         [("é猫".to_owned(), 2), ("é".to_owned(), 0)],
+        [("a \u{300}b".to_owned(), 1), ("a\u{300}b".to_owned(), 0)],
     ];
 
     for [input, expected] in tests {
